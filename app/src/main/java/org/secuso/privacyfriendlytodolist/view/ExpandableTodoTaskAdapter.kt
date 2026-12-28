@@ -30,6 +30,7 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
+import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.preference.PreferenceManager
 import com.google.android.material.snackbar.Snackbar
@@ -602,9 +603,21 @@ class ExpandableTodoTaskAdapter(private val context: Context, private val model:
     }
 
     private fun moveTask(taskHolder: TaskHolder, groupPosition: Int, moveUp: Boolean) {
-        MoveTask(context, model, todoTasks, filteredTasks.map { it.todoTask }, taskFilterSorter,
-            onTasksSwappedListener, ::getPositionByTask, ::notifyDataSetChanged)
-            .execute(taskHolder.todoTask, groupPosition, moveUp)
+        val moveTask = MoveTask(todoTasks, filteredTasks.map { it.todoTask }, taskFilterSorter,
+            onTasksSwappedListener, ::getPositionByTask)
+        when (val result = moveTask.execute(taskHolder.todoTask, groupPosition, moveUp)) {
+            MoveTask.Result.Nop -> {}
+            is MoveTask.Result.Error -> {
+                Toast.makeText(context, context.getString(result.messageId), Toast.LENGTH_SHORT).show()
+            }
+            MoveTask.Result.Success -> {
+                // Save changes
+                model.saveTodoTasksSortOrderInDb(todoTasks) {
+                    // Notify view
+                    notifyDataSetChanged()
+                }
+            }
+        }
     }
 
     private fun moveSubtask(taskHolder: TaskHolder, subtaskIndex: Int, moveUp: Boolean) {

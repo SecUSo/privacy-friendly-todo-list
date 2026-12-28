@@ -17,11 +17,9 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 package org.secuso.privacyfriendlytodolist.view.operation
 
-import android.content.Context
 import android.util.Log
-import android.widget.Toast
+import androidx.annotation.StringRes
 import org.secuso.privacyfriendlytodolist.R
-import org.secuso.privacyfriendlytodolist.model.ModelServices
 import org.secuso.privacyfriendlytodolist.model.TodoTask
 import org.secuso.privacyfriendlytodolist.util.LogTag
 import org.secuso.privacyfriendlytodolist.util.TaskFilter
@@ -29,23 +27,29 @@ import org.secuso.privacyfriendlytodolist.util.TaskFilterSorter
 import org.secuso.privacyfriendlytodolist.view.ExpandableTodoTaskAdapter.OnTasksSwappedListener
 
 /**
- * Moves a to-do task one position up or down within its list and saves the new sort order.
+ * Moves a to-do task one position up or down within its list.
  *
  * @param todoTasks Data from database in original order. Gets reordered by this operation.
  * @param filteredTasks To-do tasks after filtering and sorting.
  * @param getPositionByTask Maps an index of [todoTasks] to the group position in the view.
- * @param onSaved Called after the new sort order was saved.
  */
-class MoveTask(private val context: Context, private val model: ModelServices,
-    private val todoTasks: MutableList<TodoTask>, private val filteredTasks: List<TodoTask>,
-    private val taskFilterSorter: TaskFilterSorter,
+class MoveTask(private val todoTasks: MutableList<TodoTask>,
+    private val filteredTasks: List<TodoTask>, private val taskFilterSorter: TaskFilterSorter,
     private val onTasksSwappedListener: OnTasksSwappedListener?,
-    private val getPositionByTask: (taskIndex: Int) -> Int,
-    private val onSaved: () -> Unit) {
+    private val getPositionByTask: (taskIndex: Int) -> Int) {
 
-    fun execute(todoTask: TodoTask, groupPosition: Int, moveUp: Boolean) {
+    sealed interface Result {
+        /** Nothing was moved. */
+        data object Nop : Result
+        /** Task can't be moved. [messageId] explains why. */
+        data class Error(@StringRes val messageId: Int) : Result
+        /** Task was moved. The new sort order of [todoTasks] has to be saved. */
+        data object Success : Result
+    }
+
+    fun execute(todoTask: TodoTask, groupPosition: Int, moveUp: Boolean): Result {
         if (filteredTasks.size < 2) {
-            return
+            return Result.Nop
         }
 
         // Can't move task if different lists are shown.
@@ -54,9 +58,7 @@ class MoveTask(private val context: Context, private val model: ModelServices,
         for (filteredTask in filteredTasks) {
             val currentListId = filteredTask.getListId()
             if (!isFirst && currentListId != otherListId) {
-                Toast.makeText(context, context.getString(R.string.cant_move_task_if_diff_lists),
-                    Toast.LENGTH_SHORT).show()
-                return
+                return Result.Error(R.string.cant_move_task_if_diff_lists)
             }
             isFirst = false
             otherListId = currentListId
@@ -68,15 +70,13 @@ class MoveTask(private val context: Context, private val model: ModelServices,
             || taskFilterSorter.isGroupingByPriority
             || taskFilterSorter.isSortingByDeadline
             || taskFilterSorter.isSortingByNameAsc) {
-            Toast.makeText(context, context.getString(R.string.cant_move_task_if_filter_group_sort),
-                Toast.LENGTH_SHORT).show()
-            return
+            return Result.Error(R.string.cant_move_task_if_filter_group_sort)
         }
 
         val oldIndex = todoTasks.indexOf(todoTask)
         if (oldIndex < 0) {
             Log.e(TAG, "Task $todoTask not found.")
-            return
+            return Result.Nop
         }
         val newIndex = oldIndex + if (moveUp) -1 else 1
         if (newIndex < 0) {
@@ -93,10 +93,7 @@ class MoveTask(private val context: Context, private val model: ModelServices,
         } else {
             swapTasks(oldIndex, newIndex, groupPosition, getPositionByTask(newIndex))
         }
-        // Save changes
-        model.saveTodoTasksSortOrderInDb(todoTasks) {
-            onSaved()
-        }
+        return Result.Success
     }
 
     private fun swapTasks(indexA: Int, indexB: Int) {
