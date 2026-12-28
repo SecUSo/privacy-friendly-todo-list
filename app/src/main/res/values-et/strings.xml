@@ -84,7 +84,7 @@
     <string name="move_up">Liiguta ülespoole</string>
     <string name="move_down">Liiguta allapoole</string>
     <string name="move_task">Liiguta ülesannet</string>
-    <string name="move_mode_hint">Ülesande liigutamiseks keri nimekirja. Lõpetamiseks puuduta ülesannet.</string>
+    <string name="move_mode_hint">Ülesande liigutamiseks lohista. Lõpetamiseks puuduta.</string>
     <string name="enter_pin">Sisesta PIN-kood</string>
     <string name="wrong_pin">Vale PIN-kood</string>
     <string name="reset_application_button">Lähtesta kogu rakendus</string>

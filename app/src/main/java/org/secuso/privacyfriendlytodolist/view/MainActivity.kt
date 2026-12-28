@@ -34,7 +34,6 @@ import android.view.animation.Animation
 import android.widget.AdapterView
 import android.widget.Button
 import android.widget.ExpandableListView
-import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.TextView
 import android.widget.Toast
@@ -121,7 +120,7 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
     // TodoTask administration
     private lateinit var model: ModelServices
     private lateinit var exLv: ExpandableListView
-    private lateinit var moveOverlayContainer: FrameLayout
+    private lateinit var moveOverlayContainer: MoveOverlayLayout
     private var taskMoveMode: TaskMoveMode? = null
     private lateinit var emptyView: TextView
     private lateinit var initialAlert: TextView
@@ -222,16 +221,6 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
             registerForContextMenu(actionButton)
             openContextMenu(actionButton)
             unregisterForContextMenu(actionButton)
-        }
-
-        exLv.setOnGroupClickListener { _: ExpandableListView?, _: View?, _: Int, _: Long ->
-            // In move mode, a tap on a task finishes move mode.
-            val moveMode = taskMoveMode
-            if (moveMode?.isActive == true) {
-                moveMode.stop()
-                return@setOnGroupClickListener true
-            }
-            return@setOnGroupClickListener false
         }
 
         exLv.setOnChildClickListener { _: AdapterView<*>?, _: View?, groupPosition: Int, position: Int, _: Long ->

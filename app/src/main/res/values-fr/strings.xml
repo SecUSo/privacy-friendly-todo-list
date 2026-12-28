@@ -192,7 +192,7 @@
     <string name="move_up">Monter</string>
     <string name="move_down">Descendre</string>
     <string name="move_task">Déplacer la tâche</string>
-    <string name="move_mode_hint">Faites défiler la liste pour déplacer la tâche. Touchez la tâche pour terminer.</string>
+    <string name="move_mode_hint">Faites glisser pour déplacer la tâche. Touchez pour terminer.</string>
     <string name="notify">Activer la notification sonore</string>
     <string name="pref_app_theme_title">Thème</string>
     <string name="notif_reminder_ch_name">Rappel des tâches</string>

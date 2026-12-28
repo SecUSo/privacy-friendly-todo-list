@@ -18,6 +18,8 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 package org.secuso.privacyfriendlytodolist.view
 
 import android.util.TypedValue
+import android.view.GestureDetector
+import android.view.MotionEvent
 import android.view.View
 import android.widget.AbsListView
 import android.widget.AdapterView
@@ -28,6 +30,8 @@ import org.secuso.privacyfriendlytodolist.R
 import org.secuso.privacyfriendlytodolist.model.TodoTask
 import org.secuso.privacyfriendlytodolist.view.operation.MoveTask
 import kotlin.math.abs
+import kotlin.math.roundToInt
+import kotlin.math.sign
 
 /**
  * Move mode for to-do tasks: The moved task stays at a fixed place on the screen while the rest of
@@ -38,9 +42,15 @@ import kotlin.math.abs
  * To allow moving the task to the very first or last position, the list gets extra padding while
  * move mode is active.
  *
- * Tapping the overlay, the move button or another task ends move mode and saves the new order.
+ * While move mode is active, [overlayContainer] takes all touch events of the list area and scrolls
+ * the list like a ratchet: Dragging doesn't scroll continuously. Once the drag exceeds a part of
+ * the height of the neighboring task, the list quickly scrolls by the full height of that task.
+ * So the list only rests in states where the overlay doesn't hide any task. When the finger is
+ * lifted, the rest of the drag is discarded and the list snaps to the closest such state.
+ *
+ * A tap anywhere ends move mode and saves the new order.
  */
-class TaskMoveMode(private val exLv: ExpandableListView, private val overlayContainer: FrameLayout,
+class TaskMoveMode(private val exLv: ExpandableListView, private val overlayContainer: MoveOverlayLayout,
                    private val adapter: ExpandableTodoTaskAdapter) {
 
     private var overlayView: View? = null
@@ -50,6 +60,36 @@ class TaskMoveMode(private val exLv: ExpandableListView, private val overlayCont
     private var originalPaddingBottom = 0
     private var hasMoved = false
     private var isRepositionPending = false
+
+    /** Pixels the list still has to scroll. Positive: content moves up, i.e. the task moves down. */
+    private var remainingScroll = 0
+    /** Drag distance which didn't lead to a step yet. Same sign convention as [remainingScroll]. */
+    private var pendingDrag = 0f
+    /** Index the task will have when [remainingScroll] is done. */
+    private var targetIndex = 0
+    private var isFingerDown = false
+    private var needsSnap = false
+    private var isFrameScheduled = false
+    private val frameRunnable = Runnable { onFrame() }
+
+    private val gestureDetector = GestureDetector(exLv.context, object : GestureDetector.SimpleOnGestureListener() {
+        override fun onDown(e: MotionEvent): Boolean = true
+
+        override fun onScroll(e1: MotionEvent?, e2: MotionEvent, distanceX: Float, distanceY: Float): Boolean {
+            addDrag(distanceY)
+            return true
+        }
+
+        override fun onFling(e1: MotionEvent?, e2: MotionEvent, velocityX: Float, velocityY: Float): Boolean {
+            addDrag(-velocityY * FLING_FACTOR)
+            return true
+        }
+
+        override fun onSingleTapUp(e: MotionEvent): Boolean {
+            stop()
+            return true
+        }
+    })
 
     val isActive: Boolean
         get() = adapter.movingTask != null
@@ -107,11 +147,9 @@ class TaskMoveMode(private val exLv: ExpandableListView, private val overlayCont
         overlay.setBackgroundColor(typedValue.data)
         overlay.elevation = 8 * context.resources.displayMetrics.density
         overlay.translationY = anchorY.toFloat()
-        // The overlay only reacts on taps: they finish move mode.
+        // The overlay doesn't react on touches. overlayContainer gets all of them.
         overlay.findViewById<View>(R.id.cb_task_done).isEnabled = false
         overlay.findViewById<View>(R.id.bt_task_menu).isEnabled = false
-        overlay.isClickable = true
-        overlay.setOnClickListener { stop() }
         overlayContainer.addView(overlay, FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
         overlayView = overlay
@@ -125,6 +163,11 @@ class TaskMoveMode(private val exLv: ExpandableListView, private val overlayCont
             ExpandableListView.getPackedPositionForGroup(groupPosition)), 0)
 
         hasMoved = false
+        remainingScroll = 0
+        pendingDrag = 0f
+        needsSnap = false
+        isFingerDown = false
+        overlayContainer.touchHandler = ::onTouch
         Toast.makeText(context, R.string.move_mode_hint, Toast.LENGTH_SHORT).show()
     }
 
@@ -133,6 +176,8 @@ class TaskMoveMode(private val exLv: ExpandableListView, private val overlayCont
      */
     fun stop(save: Boolean = true) {
         val todoTask = adapter.movingTask ?: return
+        overlayContainer.touchHandler = null
+        remainingScroll = 0
         overlayView?.let { overlayContainer.removeView(it) }
         overlayView = null
 
@@ -154,6 +199,130 @@ class TaskMoveMode(private val exLv: ExpandableListView, private val overlayCont
             adapter.saveSortOrder()
         }
         hasMoved = false
+    }
+
+    private fun onTouch(event: MotionEvent) {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+            isFingerDown = true
+            needsSnap = false
+            pendingDrag = 0f
+            if (remainingScroll == 0) {
+                adapter.movingTask?.let { targetIndex = adapter.getTaskIndex(it) }
+            }
+        }
+        gestureDetector.onTouchEvent(event)
+        if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) {
+            // Ratchet: A partial step is discarded. Snap to the closest state without overlap.
+            isFingerDown = false
+            pendingDrag = 0f
+            needsSnap = true
+            scheduleFrame()
+        }
+    }
+
+    /**
+     * Adds a drag [distance] and converts it into whole steps, i.e. scrolling by the height of the
+     * tasks the moved task passes.
+     */
+    private fun addDrag(distance: Float) {
+        val todoTask = adapter.movingTask ?: return
+        // The other visible tasks in their current order. The moved task is placed before others[targetIndex].
+        val others = (0 until adapter.taskCount)
+            .mapNotNull { adapter.getTaskByPosition(adapter.getPositionByTask(it)) }
+            .filter { it != todoTask }
+        pendingDrag += distance
+        while (pendingDrag != 0f) {
+            if (pendingDrag > 0) {
+                if (targetIndex >= others.size) {
+                    pendingDrag = 0f
+                    break
+                }
+                val height = getBlockHeight(others[targetIndex])
+                if (pendingDrag < height * STEP_THRESHOLD) {
+                    break
+                }
+                // pendingDrag is now relative to the new state, i.e. negative. Since the threshold
+                // is above 0.5, it doesn't trigger a step back (hysteresis). On average, the list
+                // moves as far as the finger.
+                pendingDrag -= height
+                remainingScroll += height
+                ++targetIndex
+            } else {
+                if (targetIndex <= 0) {
+                    pendingDrag = 0f
+                    break
+                }
+                val height = getBlockHeight(others[targetIndex - 1])
+                if (-pendingDrag < height * STEP_THRESHOLD) {
+                    break
+                }
+                pendingDrag += height
+                remainingScroll -= height
+                --targetIndex
+            }
+        }
+        scheduleFrame()
+    }
+
+    private fun scheduleFrame() {
+        if (!isFrameScheduled) {
+            isFrameScheduled = true
+            exLv.postOnAnimation(frameRunnable)
+        }
+    }
+
+    /**
+     * Animation: Scrolls a part of [remainingScroll] each frame, so steps happen quickly but are
+     * still visible. When done and the finger was lifted, the gap gets aligned with the overlay.
+     */
+    private fun onFrame() {
+        isFrameScheduled = false
+        if (!isActive) {
+            return
+        }
+        if (remainingScroll != 0) {
+            var delta = (remainingScroll * SCROLL_SPEED).roundToInt()
+            if (delta == 0) {
+                delta = remainingScroll.sign
+            }
+            exLv.scrollListBy(delta)
+            remainingScroll -= delta
+            scheduleFrame()
+            return
+        }
+        if (needsSnap && !isFingerDown) {
+            if (isRepositionPending || exLv.isLayoutRequested) {
+                // Wait until the task was moved and the list is laid out.
+                scheduleFrame()
+                return
+            }
+            needsSnap = false
+            val todoTask = adapter.movingTask ?: return
+            val taskIndex = adapter.getTaskIndex(todoTask)
+            if (taskIndex < 0) {
+                return
+            }
+            val gapView = exLv.getChildAt(getFlatPositionByTask(taskIndex) - exLv.firstVisiblePosition) ?: return
+            val offset = gapView.top - anchorY
+            if (offset != 0) {
+                remainingScroll = offset
+                scheduleFrame()
+            }
+        }
+    }
+
+    /**
+     * @return The height of [todoTask] including its subtasks, if expanded. If the task isn't on the
+     * screen, the height of the overlay is used as estimate.
+     */
+    private fun getBlockHeight(todoTask: TodoTask): Int {
+        val taskIndex = adapter.getTaskIndex(todoTask)
+        val start = getFlatPositionByTask(taskIndex)
+        if (null == exLv.getChildAt(start - exLv.firstVisiblePosition)) {
+            return overlayHeight
+        }
+        val end = if (taskIndex + 1 < adapter.taskCount) getFlatPositionByTask(taskIndex + 1) else exLv.count
+        return getHeight(start, end)
     }
 
     private fun scheduleReposition() {
@@ -246,5 +415,17 @@ class TaskMoveMode(private val exLv: ExpandableListView, private val overlayCont
             height += exLv.getChildAt(flatPosition - exLv.firstVisiblePosition)?.height ?: 0
         }
         return height
+    }
+
+    private companion object {
+        /**
+         * Part of the neighbor's height the drag has to exceed for a step. Must be above 0.5:
+         * The difference to 0.5 is the hysteresis which prevents jumping back and forth.
+         */
+        const val STEP_THRESHOLD = 0.6f
+        /** Part of the remaining scroll distance done per frame. */
+        const val SCROLL_SPEED = 0.35f
+        /** Converts the fling velocity (pixels per second) into a drag distance. */
+        const val FLING_FACTOR = 0.2f
     }
 }
