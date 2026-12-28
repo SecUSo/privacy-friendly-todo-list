@@ -29,8 +29,10 @@ import org.secuso.privacyfriendlytodolist.view.ExpandableTodoTaskAdapter.OnTasks
 /**
  * Moves a to-do task one position up or down within its list.
  *
- * If a query string is active, only the visible tasks ([filteredTasks]) take part in the move:
- * the task swaps places with the previous / next visible task, hidden tasks keep their position.
+ * If a query string is active, the task moves past the previous / next visible task
+ * ([filteredTasks]) and is placed directly before / after it. Hidden tasks between them keep their
+ * relative order. Example: "Apple Juice", "Apples", "Orange Juice" filtered by "Juice": moving
+ * "Apple Juice" down gives "Apples", "Orange Juice", "Apple Juice".
  *
  * @param todoTasks Data from database in original order. Gets reordered by this operation.
  * @param filteredTasks To-do tasks after filtering and sorting.
@@ -76,50 +78,45 @@ class MoveTask(private val todoTasks: MutableList<TodoTask>,
             return Result.Error(R.string.cant_move_task_if_filter_group_sort)
         }
 
-        // For each visible task, its index in todoTasks. Since no sorting is active, the
-        // visible tasks are in the same order as in todoTasks, so this list is ascending.
-        // Moving swaps the contents of these slots; hidden tasks are not touched.
-        val slots = filteredTasks.map { todoTasks.indexOf(it) }
-        if (slots.any { it < 0 }) {
-            Log.e(TAG, "Visible tasks not found in data model.")
-            return Result.Nop
-        }
         val oldIndex = filteredTasks.indexOf(todoTask)
-        if (oldIndex < 0) {
+        if (oldIndex < 0 || !todoTasks.contains(todoTask)) {
             Log.e(TAG, "Task $todoTask not found.")
             return Result.Nop
         }
+        val lastIndex = filteredTasks.size - 1
         val newIndex = oldIndex + if (moveUp) -1 else 1
         if (newIndex < 0) {
-            // Shift all one up.
-            val lastIndex = slots.size - 1
+            // Wrap around: Place the task after the last visible task.
+            moveNextTo(todoTask, filteredTasks[lastIndex], after = true)
+            // UI: Shift all one up.
             for (index in lastIndex - 1 downTo 0) {
-                swapTasks(slots, lastIndex, index)
+                notifySwapped(getPositionByTask(lastIndex), getPositionByTask(index))
             }
-        } else if (newIndex >= slots.size) {
-            // Shift all one down.
-            for (index in 1..<slots.size) {
-                swapTasks(slots, 0, index)
+        } else if (newIndex > lastIndex) {
+            // Wrap around: Place the task before the first visible task.
+            moveNextTo(todoTask, filteredTasks[0], after = false)
+            // UI: Shift all one down.
+            for (index in 1..lastIndex) {
+                notifySwapped(getPositionByTask(0), getPositionByTask(index))
             }
         } else {
-            swapTasks(slots, oldIndex, newIndex, groupPosition, getPositionByTask(newIndex))
+            moveNextTo(todoTask, filteredTasks[newIndex], after = !moveUp)
+            notifySwapped(groupPosition, getPositionByTask(newIndex))
         }
         return Result.Success
     }
 
-    /** [indexA] and [indexB] are indices of [filteredTasks] / [slots]. */
-    private fun swapTasks(slots: List<Int>, indexA: Int, indexB: Int) {
-        swapTasks(slots, indexA, indexB, getPositionByTask(indexA), getPositionByTask(indexB))
+    /**
+     * Removes [todoTask] from [todoTasks] and inserts it directly before or [after] [anchor].
+     * All other tasks keep their relative order.
+     */
+    private fun moveNextTo(todoTask: TodoTask, anchor: TodoTask, after: Boolean) {
+        todoTasks.remove(todoTask)
+        val anchorIndex = todoTasks.indexOf(anchor)
+        todoTasks.add(if (after) anchorIndex + 1 else anchorIndex, todoTask)
     }
 
-    private fun swapTasks(slots: List<Int>, indexA: Int, indexB: Int, positionA: Int, positionB: Int) {
-        // Swap tasks in data model
-        val slotA = slots[indexA]
-        val slotB = slots[indexB]
-        val taskA = todoTasks[slotA]
-        todoTasks[slotA] = todoTasks[slotB]
-        todoTasks[slotB] = taskA
-        // Swap tasks on UI
+    private fun notifySwapped(positionA: Int, positionB: Int) {
         onTasksSwappedListener?.onTasksSwapped(positionA, positionB)
     }
 
