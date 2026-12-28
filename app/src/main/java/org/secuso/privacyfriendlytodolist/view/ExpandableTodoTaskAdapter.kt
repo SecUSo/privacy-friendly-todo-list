@@ -19,7 +19,6 @@ package org.secuso.privacyfriendlytodolist.view
 
 import android.content.Context
 import android.content.SharedPreferences
-import android.content.res.ColorStateList
 import android.util.Log
 import android.view.LayoutInflater
 import android.view.View
@@ -108,18 +107,6 @@ class ExpandableTodoTaskAdapter(private val context: Context, private val model:
     private val priorityRowPositions = mutableMapOf<TodoTask.Priority, Int>()
     private var listNames = mapOf<Int, String>()
     private var dataInitiallyLoaded = false
-
-    /**
-     * The task that is currently moved in move mode or null if move mode is inactive.
-     * Its row in the list is rendered invisible to leave a gap. The task itself is shown by an
-     * overlay, see [createMoveOverlayView].
-     */
-    var movingTask: TodoTask? = null
-        set(value) {
-            field = value
-            refreshNow()
-        }
-    private var isCreatingMoveOverlay = false
 
     init {
         notifyDataSetChanged()
@@ -249,15 +236,6 @@ class ExpandableTodoTaskAdapter(private val context: Context, private val model:
      */
     fun getTaskIndex(todoTask: TodoTask): Int {
         return filteredTasks.indexOfFirst { it.todoTask == todoTask }
-    }
-
-    /**
-     * @return The index among the visible tasks of the task at [groupPosition] or null if there is
-     * no task (but a divider row).
-     */
-    fun getTaskIndexByPosition(groupPosition: Int): Int? {
-        val taskHolder = getTaskHolderByPosition(groupPosition) ?: return null
-        return filteredTasks.indexOf(taskHolder).takeIf { it >= 0 }
     }
 
     val taskCount: Int
@@ -427,16 +405,8 @@ class ExpandableTodoTaskAdapter(private val context: Context, private val model:
                     actualConvertView.tag = tvh
                 }
                 tvh.name.text = currentTask.getName()
-                val isMoving = currentTask == movingTask
-                // Leave a gap for the moving task. The overlay shows the task.
-                actualConvertView!!.alpha = if (isMoving && !isCreatingMoveOverlay) 0f else 1f
                 tvh.moveButton.visibility =
-                    if (onMoveTaskClickListener != null && (isExpanded || isMoving)) View.VISIBLE else View.GONE
-                if (isMoving) {
-                    tvh.moveButton.setTextColor(ContextCompat.getColor(context, R.color.colorAccent))
-                } else {
-                    tvh.moveButton.setTextColor(tvh.moveButtonDefaultTextColors)
-                }
+                    if (onMoveTaskClickListener != null && isExpanded) View.VISIBLE else View.GONE
                 tvh.moveButton.setOnClickListener {
                     onMoveTaskClickListener?.onMoveTaskClicked(currentTask, groupPosition)
                 }
@@ -687,19 +657,6 @@ class ExpandableTodoTaskAdapter(private val context: Context, private val model:
         }
     }
 
-    /**
-     * Creates a new, independent row view for the task at [groupPosition] in collapsed state.
-     * Used as overlay in move mode.
-     */
-    fun createMoveOverlayView(groupPosition: Int, parent: ViewGroup): View? {
-        isCreatingMoveOverlay = true
-        try {
-            return getGroupView(groupPosition, false, null, parent)
-        } finally {
-            isCreatingMoveOverlay = false
-        }
-    }
-
     private fun moveSubtask(taskHolder: TaskHolder, subtaskIndex: Int, moveUp: Boolean) {
         val subtasks = taskHolder.todoTask.getSubtasks()
         if (subtasks.size < 2) {
@@ -768,9 +725,7 @@ class ExpandableTodoTaskAdapter(private val context: Context, private val model:
         val urgencyColorBar: View,
         val progressBar: ProgressBar,
         val taskDescription: TextView
-    ) {
-        val moveButtonDefaultTextColors: ColorStateList = moveButton.textColors
-    }
+    )
 
     private class SubtaskViewHolder(
         val subtaskName: TextView,

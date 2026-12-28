@@ -120,7 +120,7 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
     // TodoTask administration
     private lateinit var model: ModelServices
     private lateinit var exLv: ExpandableListView
-    private lateinit var moveOverlayContainer: MoveOverlayLayout
+    private lateinit var taskMoveView: TaskMoveView
     private var taskMoveMode: TaskMoveMode? = null
     private lateinit var emptyView: TextView
     private lateinit var initialAlert: TextView
@@ -179,7 +179,7 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         }
         setContentView(R.layout.activity_main)
         exLv = findViewById(R.id.exlv_tasks)
-        moveOverlayContainer = findViewById(R.id.fl_move_overlay)
+        taskMoveView = findViewById(R.id.task_move_view)
         emptyView = findViewById(R.id.tv_empty_view_no_tasks)
         fabNewTodoTask = findViewById(R.id.fab_new_task)
         initialAlert = findViewById(R.id.initial_alert)
@@ -231,7 +231,8 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         onBackPressedDispatcher.addCallback(this) {
             val moveMode = taskMoveMode
             if (moveMode?.isActive == true) {
-                moveMode.stop()
+                // Cancel: Leave the task where it was.
+                moveMode.stop(apply = false)
             } else if (drawer.isDrawerOpen(GravityCompat.START)) {
                 drawer.closeDrawer(GravityCompat.START)
             } else if (null != activeListId) {
@@ -900,14 +901,14 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
     }
 
     private fun stopTaskMoveMode() {
-        taskMoveMode?.stop()
+        taskMoveMode?.stop(apply = false)
         taskMoveMode = null
     }
 
     private fun createExpandableTodoTaskAdapter(todoTasks: MutableList<TodoTask>, showListNames: Boolean) {
         stopTaskMoveMode()
         val expTaskAdapter = ExpandableTodoTaskAdapter(this, model, todoTasks, showListNames)
-        val moveMode = TaskMoveMode(exLv, moveOverlayContainer, expTaskAdapter)
+        val moveMode = TaskMoveMode(exLv, taskMoveView, expTaskAdapter)
         taskMoveMode = moveMode
         expTaskAdapter.setOnMoveTaskClickListener { todoTask: TodoTask, groupPosition: Int ->
             moveMode.toggle(todoTask, groupPosition)

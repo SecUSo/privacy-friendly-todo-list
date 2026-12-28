@@ -151,7 +151,7 @@
     <string name="move_down">Move down</string>
     <string name="move_task_symbol" translatable="false">↑/↓</string>
     <string name="move_task">Move task</string>
-    <string name="move_mode_hint">Drag to move the task. Tap to finish.</string>
+    <string name="move_mode_hint">Scroll to move the task. Tap ↑/↓ to finish.</string>
     <string name="cant_move_task_if_diff_lists">Can\'t move task if different lists are shown.</string>
     <string name="cant_move_task_if_group_sort">Can\'t move task if grouping or sorting is active.</string>
     <string name="nth_recurrence_at">%1$d. recurrence at %2$s</string>

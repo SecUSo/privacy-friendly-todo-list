@@ -204,7 +204,7 @@
     <string name="move_up">Omhoog verplaatsen</string>
     <string name="move_down">Omlaag verplaatsen</string>
     <string name="move_task">Taak verplaatsen</string>
-    <string name="move_mode_hint">Sleep om de taak te verplaatsen. Tik om te voltooien.</string>
+    <string name="move_mode_hint">Scroll om de taak te verplaatsen. Tik op ↑/↓ om te voltooien.</string>
     <string name="cant_move_task_if_diff_lists">Taak kan niet worden verplaatst als er verschillende lijsten worden weergegeven.</string>
     <string name="cant_move_task_if_group_sort">Taak kan niet worden verplaatst als groeperen of sorteren actief is.</string>
     <string name="nth_recurrence_at">%1$d. herhaling om %2$s</string>

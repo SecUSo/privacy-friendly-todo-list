@@ -108,7 +108,7 @@
     <string name="move_up">Поднять выше</string>
     <string name="move_down">Опустить ниже</string>
     <string name="move_task">Переместить задачу</string>
-    <string name="move_mode_hint">Перетащите, чтобы переместить задачу. Нажмите, чтобы завершить.</string>
+    <string name="move_mode_hint">Прокрутите, чтобы переместить задачу. Нажмите ↑/↓, чтобы завершить.</string>
     <string name="cant_move_task_if_group_sort">Невозможно переместить задачу, если включены группирование или сортировка.</string>
     <string name="date">Дата</string>
     <string name="no_reminder">Нет напоминания</string>
