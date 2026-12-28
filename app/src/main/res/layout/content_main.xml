@@ -53,6 +53,14 @@
         android:groupIndicator="@null"
         android:paddingBottom="80dp" />
 
+    <!-- Holds the overlay of the task in move mode. See TaskMoveMode. -->
+    <FrameLayout
+        android:id="@+id/fl_move_overlay"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_alignParentTop="true"
+        android:layout_above="@id/fbl_list_quick_access" />
+
     <TextView
         android:id="@+id/tv_empty_view_no_tasks"
         android:layout_width="match_parent"

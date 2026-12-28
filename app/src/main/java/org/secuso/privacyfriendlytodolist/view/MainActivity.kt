@@ -34,6 +34,7 @@ import android.view.animation.Animation
 import android.widget.AdapterView
 import android.widget.Button
 import android.widget.ExpandableListView
+import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.TextView
 import android.widget.Toast
@@ -120,6 +121,8 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
     // TodoTask administration
     private lateinit var model: ModelServices
     private lateinit var exLv: ExpandableListView
+    private lateinit var moveOverlayContainer: FrameLayout
+    private var taskMoveMode: TaskMoveMode? = null
     private lateinit var emptyView: TextView
     private lateinit var initialAlert: TextView
     private lateinit var secondAlert: TextView
@@ -177,6 +180,7 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         }
         setContentView(R.layout.activity_main)
         exLv = findViewById(R.id.exlv_tasks)
+        moveOverlayContainer = findViewById(R.id.fl_move_overlay)
         emptyView = findViewById(R.id.tv_empty_view_no_tasks)
         fabNewTodoTask = findViewById(R.id.fab_new_task)
         initialAlert = findViewById(R.id.initial_alert)
@@ -220,13 +224,26 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
             unregisterForContextMenu(actionButton)
         }
 
+        exLv.setOnGroupClickListener { _: ExpandableListView?, _: View?, _: Int, _: Long ->
+            // In move mode, a tap on a task finishes move mode.
+            val moveMode = taskMoveMode
+            if (moveMode?.isActive == true) {
+                moveMode.stop()
+                return@setOnGroupClickListener true
+            }
+            return@setOnGroupClickListener false
+        }
+
         exLv.setOnChildClickListener { _: AdapterView<*>?, _: View?, groupPosition: Int, position: Int, _: Long ->
             expandableTodoTaskAdapter?.onClickSubtask(groupPosition, position)
             return@setOnChildClickListener false
         }
 
         onBackPressedDispatcher.addCallback(this) {
-            if (drawer.isDrawerOpen(GravityCompat.START)) {
+            val moveMode = taskMoveMode
+            if (moveMode?.isActive == true) {
+                moveMode.stop()
+            } else if (drawer.isDrawerOpen(GravityCompat.START)) {
                 drawer.closeDrawer(GravityCompat.START)
             } else if (null != activeListId) {
                 showAllTasks()
@@ -391,6 +408,7 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         } else {
             toolbar.setTitle(R.string.tasks)
         }
+        stopTaskMoveMode()
         exLv.setAdapter(ExpandableTodoTaskAdapter(
             this, model, ArrayList(0), false))
 
@@ -434,6 +452,7 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
     override fun onPause() {
         Log.d(TAG, "onPause()")
         super.onPause()
+        stopTaskMoveMode()
 
         if (PinUtil.hasPin(this)) {
             // Clear task list view so that tasks are not visible before the right pin was entered.
@@ -891,8 +910,19 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         }
     }
 
+    private fun stopTaskMoveMode() {
+        taskMoveMode?.stop()
+        taskMoveMode = null
+    }
+
     private fun createExpandableTodoTaskAdapter(todoTasks: MutableList<TodoTask>, showListNames: Boolean) {
+        stopTaskMoveMode()
         val expTaskAdapter = ExpandableTodoTaskAdapter(this, model, todoTasks, showListNames)
+        val moveMode = TaskMoveMode(exLv, moveOverlayContainer, expTaskAdapter)
+        taskMoveMode = moveMode
+        expTaskAdapter.setOnMoveTaskClickListener { todoTask: TodoTask, groupPosition: Int ->
+            moveMode.toggle(todoTask, groupPosition)
+        }
         if (mPref.getBoolean(PreferenceMgr.P_EXPAND_TASKS_WITH_SUBTASKS.name, false)) {
             expTaskAdapter.setOnDataInitiallyLoadedListener{ groupCount: Int ->
                 for (groupPos in 0 ..< groupCount) {

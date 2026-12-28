@@ -203,6 +203,8 @@
     <string name="work_task">Werk aan deze taak</string>
     <string name="move_up">Omhoog verplaatsen</string>
     <string name="move_down">Omlaag verplaatsen</string>
+    <string name="move_task">Taak verplaatsen</string>
+    <string name="move_mode_hint">Scrol door de lijst om de taak te verplaatsen. Tik op de taak om te voltooien.</string>
     <string name="cant_move_task_if_diff_lists">Taak kan niet worden verplaatst als er verschillende lijsten worden weergegeven.</string>
     <string name="cant_move_task_if_group_sort">Taak kan niet worden verplaatst als groeperen of sorteren actief is.</string>
     <string name="nth_recurrence_at">%1$d. herhaling om %2$s</string>

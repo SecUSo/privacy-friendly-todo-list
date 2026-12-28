@@ -46,30 +46,25 @@
         android:textSize="18sp"
         android:textStyle="bold"
         app:layout_constraintStart_toEndOf="@id/cb_task_done"
-        app:layout_constraintEnd_toStartOf="@id/bt_task_move_up"
+        app:layout_constraintEnd_toStartOf="@id/bt_task_move"
         app:layout_constraintTop_toBottomOf="@id/v_exlv_header_separator" />
 
-    <ImageButton
-        android:id="@+id/bt_task_move_up"
+    <TextView
+        android:id="@+id/bt_task_move"
         style="@style/AppBorderlessButtonStyle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:contentDescription="@string/move_up"
-        android:padding="4dp"
-        app:layout_constraintEnd_toStartOf="@id/bt_task_move_down"
-        app:layout_constraintTop_toBottomOf="@id/v_exlv_header_separator"
-        app:srcCompat="@drawable/ic_arrow_up_black_24dp" />
-
-    <ImageButton
-        android:id="@+id/bt_task_move_down"
-        style="@style/AppBorderlessButtonStyle"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:contentDescription="@string/move_down"
-        android:padding="4dp"
+        android:clickable="true"
+        android:focusable="true"
+        android:contentDescription="@string/move_task"
+        android:paddingHorizontal="8dp"
+        android:paddingVertical="4dp"
+        android:text="@string/move_task_symbol"
+        android:textColor="?attr/appColorIconForeground"
+        android:textSize="18sp"
+        android:textStyle="bold"
         app:layout_constraintEnd_toStartOf="@id/bt_task_menu"
-        app:layout_constraintTop_toBottomOf="@id/v_exlv_header_separator"
-        app:srcCompat="@drawable/ic_arrow_down_black_24dp" />
+        app:layout_constraintTop_toBottomOf="@id/v_exlv_header_separator" />
 
     <ImageButton
         android:id="@+id/bt_task_menu"
@@ -88,7 +83,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         app:barrierDirection="bottom"
-        app:constraint_referenced_ids="tv_exlv_task_name,bt_task_move_up,bt_task_move_down,bt_task_menu" />
+        app:constraint_referenced_ids="tv_exlv_task_name,bt_task_move,bt_task_menu" />
 
     <TextView
         android:id="@+id/tv_exlv_task_list_name"

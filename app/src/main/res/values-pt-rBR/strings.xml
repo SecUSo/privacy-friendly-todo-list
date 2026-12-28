@@ -107,6 +107,8 @@
     <string name="months">Mês(ese)</string>
     <string name="more_info">Mais informações podem ser encontradas em:</string>
     <string name="move_down">Mover para baixo</string>
+    <string name="move_task">Mover tarefa</string>
+    <string name="move_mode_hint">Role a lista para mover a tarefa. Toque na tarefa para concluir.</string>
     <string name="move_down_list">Mover lista para baixo</string>
     <string name="move_up">Mover para cima</string>
     <string name="move_up_list">Mover lista para cima</string>
