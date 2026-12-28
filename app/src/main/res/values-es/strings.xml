@@ -181,7 +181,7 @@
     <string name="to_choose_list">¡Seleccione una lista!</string>
     <string name="move_down">Bajar</string>
     <string name="cant_move_task_if_diff_lists">No se puede mover una tarea si se muestran diferentes listas.</string>
-    <string name="cant_move_task_if_filter_group_sort">No se puede mover una tarea si el filtrado, agrupación o clasificación están activos.</string>
+    <string name="cant_move_task_if_group_sort">No se puede mover una tarea si la agrupación o clasificación están activas.</string>
     <string name="notify">Activar el sonido de notificación</string>
     <string name="dialog_need_permission_exact_alarm_title">Permitir recordatorios exactos</string>
     <string name="months">Mes(es)</string>

@@ -74,7 +74,7 @@ class MoveTask(private val todoTasks: MutableList<TodoTask>,
         if (   taskFilterSorter.isGroupingByPriority
             || taskFilterSorter.isSortingByDeadline
             || taskFilterSorter.isSortingByNameAsc) {
-            return Result.Error(R.string.cant_move_task_if_filter_group_sort)
+            return Result.Error(R.string.cant_move_task_if_group_sort)
         }
 
         val oldIndex = filteredTasks.indexOf(todoTask)

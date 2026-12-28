@@ -180,7 +180,7 @@
     <string name="set_deadline_if_recurring">Korduval ülesandel peab olema tähtaeg.</string>
     <string name="recurrence_interval_invalid">Korduvuse välp pole täisarv &gt;= 1.</string>
     <string name="cant_move_task_if_diff_lists">Kui erinevad loendid on näidatud, siis ülesande teisaldamine pole võimalik.</string>
-    <string name="cant_move_task_if_filter_group_sort">Kui filtreerimine, rühmitamine või järjestamine on aktiivne, siis ülesande teisaldamine pole võimalik.</string>
+    <string name="cant_move_task_if_group_sort">Kui rühmitamine või järjestamine on aktiivne, siis ülesande teisaldamine pole võimalik.</string>
     <string name="pin_enabled">Käivitamisel küsi PIN-koodi</string>
     <string name="set_pin">Lisa PIN-kood</string>
     <string name="add_pin">Ligipääsuks rakendusele lisa vähemalt 4-numbriline PIN-kood.</string>

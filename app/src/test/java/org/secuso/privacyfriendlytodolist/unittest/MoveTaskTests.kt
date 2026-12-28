@@ -17,7 +17,6 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 */
 package org.secuso.privacyfriendlytodolist.unittest
 
-import android.content.Context
 import android.content.ContextWrapper
 import android.content.SharedPreferences
 import junit.framework.TestCase.assertEquals
@@ -25,7 +24,6 @@ import org.junit.Test
 import org.secuso.privacyfriendlytodolist.R
 import org.secuso.privacyfriendlytodolist.model.Model
 import org.secuso.privacyfriendlytodolist.model.TodoTask
-import org.secuso.privacyfriendlytodolist.model.impl.TodoTaskImpl
 import org.secuso.privacyfriendlytodolist.util.TaskFilter
 import org.secuso.privacyfriendlytodolist.util.TaskFilterSorter
 import org.secuso.privacyfriendlytodolist.view.operation.MoveTask
@@ -121,7 +119,7 @@ class MoveTaskTests {
         val taskFilterSorter = createTaskFilterSorter().apply(configure)
         val result = createMoveTask(tasks, taskFilterSorter = taskFilterSorter)
             .execute(tasks[0], 0, false)
-        assertEquals(MoveTask.Result.Error(R.string.cant_move_task_if_filter_group_sort), result)
+        assertEquals(MoveTask.Result.Error(R.string.cant_move_task_if_group_sort), result)
         assertEquals(listOf("A", "B"), names(tasks))
         assertEquals(emptyList<Pair<Int, Int>>(), swaps)
     }
