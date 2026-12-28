@@ -126,10 +126,18 @@ class MoveTaskTests {
         assertEquals(emptyList<Pair<Int, Int>>(), swaps)
     }
 
-    private fun createMoveTaskWithQuery(todoTasks: MutableList<TodoTask>, query: String): MoveTask {
-        val taskFilterSorter = createTaskFilterSorter().apply { queryString = query }
+    private fun createFilteredMoveTask(todoTasks: MutableList<TodoTask>,
+                                       configure: TaskFilterSorter.() -> Unit): MoveTask {
+        val taskFilterSorter = createTaskFilterSorter().apply(configure)
         return createMoveTask(todoTasks, taskFilterSorter.filterAndSortTasks(todoTasks), taskFilterSorter)
     }
+
+    private fun createMoveTaskWithQuery(todoTasks: MutableList<TodoTask>, query: String) =
+        createFilteredMoveTask(todoTasks) { queryString = query }
+
+    /** Creates tasks; names starting with "done" are marked as done. */
+    private fun createTasksWithDone(vararg names: String): MutableList<TodoTask> =
+        createTasks(*names).onEach { it.setDone(it.getName().startsWith("done")) }
 
     @Test
     fun emptyQueryStringCanBeMoved() {
@@ -193,16 +201,54 @@ class MoveTaskTests {
     }
 
     @Test
-    fun queryWithOtherFilterIsError() = assertFilterSortError {
-        queryString = "x"
-        taskFilter = TaskFilter.OPEN_TASKS
+    fun openTasksFilterMoveDownPlacesTaskAfterNextVisibleTask() {
+        val tasks = createTasksWithDone("a", "done1", "done2", "b", "c")
+        val result = createFilteredMoveTask(tasks) { taskFilter = TaskFilter.OPEN_TASKS }
+            .execute(tasks[0], 0, false)
+        assertEquals(MoveTask.Result.Success, result)
+        assertEquals(listOf("done1", "done2", "b", "a", "c"), names(tasks))
+        assertEquals(listOf(0 to 10), swaps)
     }
 
     @Test
-    fun openTasksFilterIsError() = assertFilterSortError { taskFilter = TaskFilter.OPEN_TASKS }
+    fun openTasksFilterMoveUpPlacesTaskBeforePreviousVisibleTask() {
+        val tasks = createTasksWithDone("a", "done1", "b")
+        val result = createFilteredMoveTask(tasks) { taskFilter = TaskFilter.OPEN_TASKS }
+            .execute(tasks[2], 10, true)
+        assertEquals(MoveTask.Result.Success, result)
+        assertEquals(listOf("b", "a", "done1"), names(tasks))
+        assertEquals(listOf(10 to 0), swaps)
+    }
 
     @Test
-    fun completedTasksFilterIsError() = assertFilterSortError { taskFilter = TaskFilter.COMPLETED_TASKS }
+    fun completedTasksFilterMoveDownPlacesTaskAfterNextVisibleTask() {
+        val tasks = createTasksWithDone("done1", "a", "b", "done2")
+        val result = createFilteredMoveTask(tasks) { taskFilter = TaskFilter.COMPLETED_TASKS }
+            .execute(tasks[0], 0, false)
+        assertEquals(MoveTask.Result.Success, result)
+        assertEquals(listOf("a", "b", "done2", "done1"), names(tasks))
+    }
+
+    @Test
+    fun completedTasksFilterMoveFirstUpWrapsToAfterLastVisibleTask() {
+        val tasks = createTasksWithDone("a", "done1", "b", "done2", "c")
+        val result = createFilteredMoveTask(tasks) { taskFilter = TaskFilter.COMPLETED_TASKS }
+            .execute(tasks[1], 0, true)
+        assertEquals(MoveTask.Result.Success, result)
+        assertEquals(listOf("a", "b", "done2", "done1", "c"), names(tasks))
+        assertEquals(listOf(10 to 0), swaps)
+    }
+
+    @Test
+    fun queryAndTaskFilterCombined() {
+        val tasks = createTasksWithDone("x1", "done x2", "a", "x3")
+        val result = createFilteredMoveTask(tasks) {
+            queryString = "x"
+            taskFilter = TaskFilter.OPEN_TASKS
+        }.execute(tasks[0], 0, false)
+        assertEquals(MoveTask.Result.Success, result)
+        assertEquals(listOf("done x2", "a", "x3", "x1"), names(tasks))
+    }
 
     @Test
     fun groupingByPriorityIsError() = assertFilterSortError { isGroupingByPriority = true }

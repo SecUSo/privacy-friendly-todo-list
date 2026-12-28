@@ -22,14 +22,13 @@ import androidx.annotation.StringRes
 import org.secuso.privacyfriendlytodolist.R
 import org.secuso.privacyfriendlytodolist.model.TodoTask
 import org.secuso.privacyfriendlytodolist.util.LogTag
-import org.secuso.privacyfriendlytodolist.util.TaskFilter
 import org.secuso.privacyfriendlytodolist.util.TaskFilterSorter
 import org.secuso.privacyfriendlytodolist.view.ExpandableTodoTaskAdapter.OnTasksSwappedListener
 
 /**
  * Moves a to-do task one position up or down within its list.
  *
- * If a query string is active, the task moves past the previous / next visible task
+ * If filtering is active (query string or task filter), the task moves past the previous / next visible task
  * ([filteredTasks]) and is placed directly before / after it. Hidden tasks between them keep their
  * relative order. Example: "Apple Juice", "Apples", "Orange Juice" filtered by "Juice": moving
  * "Apple Juice" down gives "Apples", "Orange Juice", "Apple Juice".
@@ -69,10 +68,10 @@ class MoveTask(private val todoTasks: MutableList<TodoTask>,
             otherListId = currentListId
         }
 
-        // Can't move task if filtering, grouping or sorting is active.
-        // A query string is fine: it only hides tasks but keeps the order of the visible ones.
-        if (   taskFilterSorter.taskFilter != TaskFilter.ALL_TASKS
-            || taskFilterSorter.isGroupingByPriority
+        // Can't move task if grouping or sorting is active.
+        // Filtering (query string, task filter) is fine: it only hides tasks but keeps the order
+        // of the visible ones.
+        if (   taskFilterSorter.isGroupingByPriority
             || taskFilterSorter.isSortingByDeadline
             || taskFilterSorter.isSortingByNameAsc) {
             return Result.Error(R.string.cant_move_task_if_filter_group_sort)
