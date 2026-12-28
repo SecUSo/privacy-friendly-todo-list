@@ -126,11 +126,69 @@ class MoveTaskTests {
         assertEquals(emptyList<Pair<Int, Int>>(), swaps)
     }
 
-    @Test
-    fun queryStringIsError() = assertFilterSortError { queryString = "x" }
+    private fun createMoveTaskWithQuery(todoTasks: MutableList<TodoTask>, query: String): MoveTask {
+        val taskFilterSorter = createTaskFilterSorter().apply { queryString = query }
+        return createMoveTask(todoTasks, taskFilterSorter.filterAndSortTasks(todoTasks), taskFilterSorter)
+    }
 
     @Test
-    fun emptyQueryStringIsError() = assertFilterSortError { queryString = "" }
+    fun emptyQueryStringCanBeMoved() {
+        val tasks = createTasks("A", "B")
+        val result = createMoveTaskWithQuery(tasks, "").execute(tasks[0], 0, false)
+        assertEquals(MoveTask.Result.Success, result)
+        assertEquals(listOf("B", "A"), names(tasks))
+    }
+
+    @Test
+    fun queryMoveDownSkipsHiddenTasks() {
+        val tasks = createTasks("x1", "a", "x2", "b", "x3")
+        val result = createMoveTaskWithQuery(tasks, "x").execute(tasks[0], 0, false)
+        assertEquals(MoveTask.Result.Success, result)
+        assertEquals(listOf("x2", "a", "x1", "b", "x3"), names(tasks))
+        // Positions are those of the visible tasks.
+        assertEquals(listOf(0 to 10), swaps)
+    }
+
+    @Test
+    fun queryMoveUpSkipsHiddenTasks() {
+        val tasks = createTasks("x1", "a", "x2", "b", "x3")
+        val result = createMoveTaskWithQuery(tasks, "x").execute(tasks[4], 20, true)
+        assertEquals(MoveTask.Result.Success, result)
+        assertEquals(listOf("x1", "a", "x3", "b", "x2"), names(tasks))
+        assertEquals(listOf(20 to 10), swaps)
+    }
+
+    @Test
+    fun queryMoveFirstUpWrapsToEndOfVisibleTasks() {
+        val tasks = createTasks("a", "x1", "b", "x2", "x3", "c")
+        val result = createMoveTaskWithQuery(tasks, "x").execute(tasks[1], 0, true)
+        assertEquals(MoveTask.Result.Success, result)
+        assertEquals(listOf("a", "x2", "b", "x3", "x1", "c"), names(tasks))
+        assertEquals(listOf(20 to 10, 20 to 0), swaps)
+    }
+
+    @Test
+    fun queryMoveLastDownWrapsToStartOfVisibleTasks() {
+        val tasks = createTasks("a", "x1", "b", "x2", "x3", "c")
+        val result = createMoveTaskWithQuery(tasks, "x").execute(tasks[4], 20, false)
+        assertEquals(MoveTask.Result.Success, result)
+        assertEquals(listOf("a", "x3", "b", "x1", "x2", "c"), names(tasks))
+        assertEquals(listOf(0 to 10, 0 to 20), swaps)
+    }
+
+    @Test
+    fun queryWithSingleMatchIsNop() {
+        val tasks = createTasks("a", "x1", "b")
+        val result = createMoveTaskWithQuery(tasks, "x").execute(tasks[1], 0, true)
+        assertEquals(MoveTask.Result.Nop, result)
+        assertEquals(listOf("a", "x1", "b"), names(tasks))
+    }
+
+    @Test
+    fun queryWithOtherFilterIsError() = assertFilterSortError {
+        queryString = "x"
+        taskFilter = TaskFilter.OPEN_TASKS
+    }
 
     @Test
     fun openTasksFilterIsError() = assertFilterSortError { taskFilter = TaskFilter.OPEN_TASKS }
