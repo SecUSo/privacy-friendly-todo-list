@@ -232,7 +232,7 @@
     <string name="move_up">Przenieś w górę</string>
     <string name="move_down">Przenieś w dół</string>
     <string name="cant_move_task_if_diff_lists">Nie można przenieść zadania, jeśli wyświetlane są różne listy.</string>
-    <string name="cant_move_task_if_filter_group_sort">Nie można przenieść zadania, jeśli aktywne jest filtrowanie, grupowanie lub sortowanie.</string>
+    <string name="cant_move_task_if_group_sort">Nie można przenieść zadania, jeśli aktywne jest grupowanie lub sortowanie.</string>
     <string name="snooze_duration">Czas drzemki przypomnień</string>
     <string name="pref_content_home_title">Zawartość ekranu głównego</string>
     <string name="list_quick_access">Szybki dostęp do list</string>

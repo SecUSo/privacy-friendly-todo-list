@@ -204,7 +204,7 @@
     <string name="move_up">Omhoog verplaatsen</string>
     <string name="move_down">Omlaag verplaatsen</string>
     <string name="cant_move_task_if_diff_lists">Taak kan niet worden verplaatst als er verschillende lijsten worden weergegeven.</string>
-    <string name="cant_move_task_if_filter_group_sort">Taak kan niet worden verplaatst als filteren, groeperen of sorteren actief is.</string>
+    <string name="cant_move_task_if_group_sort">Taak kan niet worden verplaatst als groeperen of sorteren actief is.</string>
     <string name="nth_recurrence_at">%1$d. herhaling om %2$s</string>
     <string name="snooze_duration">Snooze-duur van herinneringen</string>
 </resources>

@@ -125,7 +125,7 @@
     <string name="move_up">Mover para cima</string>
     <string name="move_down">Mover para baixo</string>
     <string name="cant_move_task_if_diff_lists">Não é possível mover a tarefa se listas diferentes serem exibidas.</string>
-    <string name="cant_move_task_if_filter_group_sort">Não é possível mover a tarefa se a filtragem, agrupamento ou classificação estiverem ativas.</string>
+    <string name="cant_move_task_if_group_sort">Não é possível mover a tarefa se o agrupamento ou a classificação estiverem ativos.</string>
     <string name="date">Data</string>
     <string name="time">Hora</string>
     <string name="no_reminder">Sem Lembrete</string>

@@ -107,7 +107,7 @@
     <string name="work_task">Работа над этой задачей</string>
     <string name="move_up">Поднять выше</string>
     <string name="move_down">Опустить ниже</string>
-    <string name="cant_move_task_if_filter_group_sort">Невозможно переместить задачу, если включены фильтрация, группирование или сортировка.</string>
+    <string name="cant_move_task_if_group_sort">Невозможно переместить задачу, если включены группирование или сортировка.</string>
     <string name="date">Дата</string>
     <string name="no_reminder">Нет напоминания</string>
     <string name="calendar">Календарь</string>

@@ -41,10 +41,10 @@ import org.secuso.privacyfriendlytodolist.model.TodoTask
 import org.secuso.privacyfriendlytodolist.util.Helper
 import org.secuso.privacyfriendlytodolist.util.LogTag
 import org.secuso.privacyfriendlytodolist.util.PreferenceMgr
-import org.secuso.privacyfriendlytodolist.util.TaskFilter
 import org.secuso.privacyfriendlytodolist.util.TaskFilterSorter
 import org.secuso.privacyfriendlytodolist.util.Timestamp
 import org.secuso.privacyfriendlytodolist.view.dialog.ProcessTodoSubtaskDialog
+import org.secuso.privacyfriendlytodolist.view.operation.MoveTask
 
 /**
  * Created by Sebastian Lutz on 06.03.2018
@@ -603,73 +603,21 @@ class ExpandableTodoTaskAdapter(private val context: Context, private val model:
     }
 
     private fun moveTask(taskHolder: TaskHolder, groupPosition: Int, moveUp: Boolean) {
-        if (filteredTasks.size < 2) {
-            return
-        }
-
-        // Can't move task if different lists are shown.
-        var isFirst = true
-        var otherListId: Int? = null
-        for (filteredTaskHolder in filteredTasks) {
-            val currentListId = filteredTaskHolder.todoTask.getListId()
-            if (!isFirst && currentListId != otherListId) {
-                Toast.makeText(context, context.getString(R.string.cant_move_task_if_diff_lists),
-                    Toast.LENGTH_SHORT).show()
-                return
+        val moveTask = MoveTask(todoTasks, filteredTasks.map { it.todoTask }, taskFilterSorter,
+            onTasksSwappedListener, ::getPositionByTask)
+        when (val result = moveTask.execute(taskHolder.todoTask, groupPosition, moveUp)) {
+            MoveTask.Result.Nop -> {}
+            is MoveTask.Result.Error -> {
+                Toast.makeText(context, context.getString(result.messageId), Toast.LENGTH_SHORT).show()
             }
-            isFirst = false
-            otherListId = currentListId
-        }
-
-        // Can't move task if filtering, grouping or sorting is active.
-        if (   null != taskFilterSorter.queryString
-            || taskFilterSorter.taskFilter != TaskFilter.ALL_TASKS
-            || taskFilterSorter.isGroupingByPriority
-            || taskFilterSorter.isSortingByDeadline
-            || taskFilterSorter.isSortingByNameAsc) {
-            Toast.makeText(context, context.getString(R.string.cant_move_task_if_filter_group_sort),
-                Toast.LENGTH_SHORT).show()
-            return
-        }
-
-        val oldIndex = todoTasks.indexOf(taskHolder.todoTask)
-        if (oldIndex < 0) {
-            Log.e(TAG, "Task ${taskHolder.todoTask} not found.")
-            return
-        }
-        val newIndex = oldIndex + if (moveUp) -1 else 1
-        if (newIndex < 0) {
-            // Shift all one up.
-            val lastIndex = todoTasks.size - 1
-            for (index in lastIndex - 1 downTo 0) {
-                swapTasks(lastIndex, index)
+            MoveTask.Result.Success -> {
+                // Save changes
+                model.saveTodoTasksSortOrderInDb(todoTasks) {
+                    // Notify view
+                    notifyDataSetChanged()
+                }
             }
-        } else if (newIndex >= todoTasks.size) {
-            // Shift all one down.
-            for (index in 1..<todoTasks.size) {
-                swapTasks(0, index)
-            }
-        } else {
-            swapTasks(oldIndex, newIndex, groupPosition, getPositionByTask(newIndex))
         }
-        // Save changes
-        model.saveTodoTasksSortOrderInDb(todoTasks) {
-            // Notify view
-            notifyDataSetChanged()
-        }
-    }
-
-    private fun swapTasks(indexA: Int, indexB: Int) {
-        swapTasks(indexA, indexB, getPositionByTask(indexA), getPositionByTask(indexB))
-    }
-
-    private fun swapTasks(indexA: Int, indexB: Int, positionA: Int, positionB: Int) {
-        // Swap tasks in data model
-        val taskA = todoTasks[indexA]
-        todoTasks[indexA] = todoTasks[indexB]
-        todoTasks[indexB] = taskA
-        // Swap tasks on UI
-        onTasksSwappedListener?.onTasksSwapped(positionA, positionB)
     }
 
     private fun moveSubtask(taskHolder: TaskHolder, subtaskIndex: Int, moveUp: Boolean) {

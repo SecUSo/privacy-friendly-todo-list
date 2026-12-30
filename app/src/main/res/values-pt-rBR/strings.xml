@@ -25,7 +25,7 @@
     <string name="calendar_view">Calendário</string>
     <string name="cancel">Cancelar</string>
     <string name="cant_move_task_if_diff_lists">Não é possível mover a tarefa se listas diferentes estiverem sendo exibidas.</string>
-    <string name="cant_move_task_if_filter_group_sort">Não é possível mover a tarefa se a filtragem, agrupamento ou classificação estiverem ativas.</string>
+    <string name="cant_move_task_if_group_sort">Não é possível mover a tarefa se o agrupamento ou a classificação estiverem ativos.</string>
     <string name="click_to_choose">Clique para selecionar!</string>
     <string name="completed_tasks">Tarefas concluídas</string>
     <string name="date">Data</string>

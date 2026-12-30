@@ -233,7 +233,7 @@
     <string name="snack_undo">Annuler l\'action</string>
     <string name="initial_alert">Cliquez sur + pour créer une liste</string>
     <string name="all_tasks_not_in_list">Tâches non affectées à une liste</string>
-    <string name="cant_move_task_if_filter_group_sort">Impossible de déplacer une tâche lorsque le filtrage, le regroupement ou le tri est actif.</string>
+    <string name="cant_move_task_if_group_sort">Impossible de déplacer une tâche lorsque le regroupement ou le tri est actif.</string>
     <string name="expand_tasks_with_subtasks">Déplier les tâches ayant des sous-tâches</string>
     <string name="dialog_need_permission_post_notifications_message">L\'autorisation d\'afficher des notifications est requise, sinon les rappels ne seront pas affichés.</string>
     <string name="deadline_today">Échéance aujourd\'hui !</string>
