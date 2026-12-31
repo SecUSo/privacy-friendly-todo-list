@@ -76,7 +76,7 @@ class MoveTaskTests {
     @Test
     fun emptyListIsNop() {
         val tasks = mutableListOf<TodoTask>()
-        val result = createMoveTask(tasks).execute(createTask("A"), 0, true)
+        val result = createMoveTask(tasks).moveTo(createTask("A"), 0)
         assertEquals(MoveTask.Result.Nop, result)
         assertEquals(emptyList<Pair<Int, Int>>(), swaps)
     }
@@ -84,7 +84,8 @@ class MoveTaskTests {
     @Test
     fun singleTaskIsNop() {
         val tasks = createTasks("A")
-        val result = createMoveTask(tasks).execute(tasks[0], 0, false)
+        assertEquals(MoveTask.Result.Nop, createMoveTask(tasks).check())
+        val result = createMoveTask(tasks).moveTo(tasks[0], 1)
         assertEquals(MoveTask.Result.Nop, result)
         assertEquals(listOf("A"), names(tasks))
         assertEquals(emptyList<Pair<Int, Int>>(), swaps)
@@ -93,7 +94,8 @@ class MoveTaskTests {
     @Test
     fun differentListsIsError() {
         val tasks = mutableListOf(createTask("A", 1), createTask("B", 2))
-        val result = createMoveTask(tasks).execute(tasks[0], 0, false)
+        assertEquals(MoveTask.Result.Error(R.string.cant_move_task_if_diff_lists), createMoveTask(tasks).check())
+        val result = createMoveTask(tasks).moveTo(tasks[0], 1)
         assertEquals(MoveTask.Result.Error(R.string.cant_move_task_if_diff_lists), result)
         assertEquals(listOf("A", "B"), names(tasks))
         assertEquals(emptyList<Pair<Int, Int>>(), swaps)
@@ -102,14 +104,15 @@ class MoveTaskTests {
     @Test
     fun noListAndListIsError() {
         val tasks = mutableListOf(createTask("A", null), createTask("B", 1))
-        val result = createMoveTask(tasks).execute(tasks[0], 0, false)
+        val result = createMoveTask(tasks).moveTo(tasks[0], 1)
         assertEquals(MoveTask.Result.Error(R.string.cant_move_task_if_diff_lists), result)
     }
 
     @Test
     fun allTasksWithoutListCanBeMoved() {
         val tasks = mutableListOf(createTask("A", null), createTask("B", null))
-        val result = createMoveTask(tasks).execute(tasks[0], 0, false)
+        assertEquals(MoveTask.Result.Success, createMoveTask(tasks).check())
+        val result = createMoveTask(tasks).moveTo(tasks[0], 1)
         assertEquals(MoveTask.Result.Success, result)
         assertEquals(listOf("B", "A"), names(tasks))
     }
@@ -118,7 +121,7 @@ class MoveTaskTests {
         val tasks = createTasks("A", "B")
         val taskFilterSorter = createTaskFilterSorter().apply(configure)
         val result = createMoveTask(tasks, taskFilterSorter = taskFilterSorter)
-            .execute(tasks[0], 0, false)
+            .moveTo(tasks[0], 1)
         assertEquals(MoveTask.Result.Error(R.string.cant_move_task_if_group_sort), result)
         assertEquals(listOf("A", "B"), names(tasks))
         assertEquals(emptyList<Pair<Int, Int>>(), swaps)
@@ -140,7 +143,7 @@ class MoveTaskTests {
     @Test
     fun emptyQueryStringCanBeMoved() {
         val tasks = createTasks("A", "B")
-        val result = createMoveTaskWithQuery(tasks, "").execute(tasks[0], 0, false)
+        val result = createMoveTaskWithQuery(tasks, "").moveTo(tasks[0], 1)
         assertEquals(MoveTask.Result.Success, result)
         assertEquals(listOf("B", "A"), names(tasks))
     }
@@ -148,7 +151,7 @@ class MoveTaskTests {
     @Test
     fun queryMoveDownPlacesTaskAfterNextVisibleTask() {
         val tasks = createTasks("Apple Juice", "Apples", "Orange Juice")
-        val result = createMoveTaskWithQuery(tasks, "Juice").execute(tasks[0], 0, false)
+        val result = createMoveTaskWithQuery(tasks, "Juice").moveTo(tasks[0], 1)
         assertEquals(MoveTask.Result.Success, result)
         assertEquals(listOf("Apples", "Orange Juice", "Apple Juice"), names(tasks))
         // Positions are those of the visible tasks.
@@ -158,7 +161,7 @@ class MoveTaskTests {
     @Test
     fun queryMoveUpPlacesTaskBeforePreviousVisibleTask() {
         val tasks = createTasks("Apple Juice", "Apples", "Orange Juice")
-        val result = createMoveTaskWithQuery(tasks, "Juice").execute(tasks[2], 10, true)
+        val result = createMoveTaskWithQuery(tasks, "Juice").moveTo(tasks[2], 0)
         assertEquals(MoveTask.Result.Success, result)
         assertEquals(listOf("Orange Juice", "Apple Juice", "Apples"), names(tasks))
         assertEquals(listOf(10 to 0), swaps)
@@ -167,33 +170,33 @@ class MoveTaskTests {
     @Test
     fun queryMoveKeepsOrderOfHiddenTasks() {
         val tasks = createTasks("x1", "a", "b", "x2", "c")
-        val result = createMoveTaskWithQuery(tasks, "x").execute(tasks[0], 0, false)
+        val result = createMoveTaskWithQuery(tasks, "x").moveTo(tasks[0], 1)
         assertEquals(MoveTask.Result.Success, result)
         assertEquals(listOf("a", "b", "x2", "x1", "c"), names(tasks))
     }
 
     @Test
-    fun queryMoveFirstUpWrapsToAfterLastVisibleTask() {
+    fun queryMoveFirstToLastPlacesTaskAfterLastVisibleTask() {
         val tasks = createTasks("a", "x1", "b", "x2", "x3", "c")
-        val result = createMoveTaskWithQuery(tasks, "x").execute(tasks[1], 0, true)
+        val result = createMoveTaskWithQuery(tasks, "x").moveTo(tasks[1], 2)
         assertEquals(MoveTask.Result.Success, result)
         assertEquals(listOf("a", "b", "x2", "x3", "x1", "c"), names(tasks))
-        assertEquals(listOf(20 to 10, 20 to 0), swaps)
+        assertEquals(listOf(0 to 10, 10 to 20), swaps)
     }
 
     @Test
-    fun queryMoveLastDownWrapsToBeforeFirstVisibleTask() {
+    fun queryMoveLastToFirstPlacesTaskBeforeFirstVisibleTask() {
         val tasks = createTasks("a", "x1", "b", "x2", "x3", "c")
-        val result = createMoveTaskWithQuery(tasks, "x").execute(tasks[4], 20, false)
+        val result = createMoveTaskWithQuery(tasks, "x").moveTo(tasks[4], 0)
         assertEquals(MoveTask.Result.Success, result)
         assertEquals(listOf("a", "x3", "x1", "b", "x2", "c"), names(tasks))
-        assertEquals(listOf(0 to 10, 0 to 20), swaps)
+        assertEquals(listOf(20 to 10, 10 to 0), swaps)
     }
 
     @Test
     fun queryWithSingleMatchIsNop() {
         val tasks = createTasks("a", "x1", "b")
-        val result = createMoveTaskWithQuery(tasks, "x").execute(tasks[1], 0, true)
+        val result = createMoveTaskWithQuery(tasks, "x").moveTo(tasks[1], 1)
         assertEquals(MoveTask.Result.Nop, result)
         assertEquals(listOf("a", "x1", "b"), names(tasks))
     }
@@ -202,7 +205,7 @@ class MoveTaskTests {
     fun openTasksFilterMoveDownPlacesTaskAfterNextVisibleTask() {
         val tasks = createTasksWithDone("a", "done1", "done2", "b", "c")
         val result = createFilteredMoveTask(tasks) { taskFilter = TaskFilter.OPEN_TASKS }
-            .execute(tasks[0], 0, false)
+            .moveTo(tasks[0], 1)
         assertEquals(MoveTask.Result.Success, result)
         assertEquals(listOf("done1", "done2", "b", "a", "c"), names(tasks))
         assertEquals(listOf(0 to 10), swaps)
@@ -212,7 +215,7 @@ class MoveTaskTests {
     fun openTasksFilterMoveUpPlacesTaskBeforePreviousVisibleTask() {
         val tasks = createTasksWithDone("a", "done1", "b")
         val result = createFilteredMoveTask(tasks) { taskFilter = TaskFilter.OPEN_TASKS }
-            .execute(tasks[2], 10, true)
+            .moveTo(tasks[2], 0)
         assertEquals(MoveTask.Result.Success, result)
         assertEquals(listOf("b", "a", "done1"), names(tasks))
         assertEquals(listOf(10 to 0), swaps)
@@ -222,19 +225,9 @@ class MoveTaskTests {
     fun completedTasksFilterMoveDownPlacesTaskAfterNextVisibleTask() {
         val tasks = createTasksWithDone("done1", "a", "b", "done2")
         val result = createFilteredMoveTask(tasks) { taskFilter = TaskFilter.COMPLETED_TASKS }
-            .execute(tasks[0], 0, false)
+            .moveTo(tasks[0], 1)
         assertEquals(MoveTask.Result.Success, result)
         assertEquals(listOf("a", "b", "done2", "done1"), names(tasks))
-    }
-
-    @Test
-    fun completedTasksFilterMoveFirstUpWrapsToAfterLastVisibleTask() {
-        val tasks = createTasksWithDone("a", "done1", "b", "done2", "c")
-        val result = createFilteredMoveTask(tasks) { taskFilter = TaskFilter.COMPLETED_TASKS }
-            .execute(tasks[1], 0, true)
-        assertEquals(MoveTask.Result.Success, result)
-        assertEquals(listOf("a", "b", "done2", "done1", "c"), names(tasks))
-        assertEquals(listOf(10 to 0), swaps)
     }
 
     @Test
@@ -243,7 +236,7 @@ class MoveTaskTests {
         val result = createFilteredMoveTask(tasks) {
             queryString = "x"
             taskFilter = TaskFilter.OPEN_TASKS
-        }.execute(tasks[0], 0, false)
+        }.moveTo(tasks[0], 1)
         assertEquals(MoveTask.Result.Success, result)
         assertEquals(listOf("done x2", "a", "x3", "x1"), names(tasks))
     }
@@ -260,63 +253,89 @@ class MoveTaskTests {
     @Test
     fun moveDown() {
         val tasks = createTasks("A", "B", "C")
-        val result = createMoveTask(tasks).execute(tasks[0], 7, false)
+        val result = createMoveTask(tasks).moveTo(tasks[0], 1)
         assertEquals(MoveTask.Result.Success, result)
         assertEquals(listOf("B", "A", "C"), names(tasks))
-        // First position is the given group position, second the mapped position of the new index.
-        assertEquals(listOf(7 to 10), swaps)
+        assertEquals(listOf(0 to 10), swaps)
     }
 
     @Test
     fun moveUp() {
         val tasks = createTasks("A", "B", "C")
-        val result = createMoveTask(tasks).execute(tasks[2], 7, true)
+        val result = createMoveTask(tasks).moveTo(tasks[2], 1)
         assertEquals(MoveTask.Result.Success, result)
         assertEquals(listOf("A", "C", "B"), names(tasks))
-        assertEquals(listOf(7 to 10), swaps)
+        assertEquals(listOf(20 to 10), swaps)
     }
 
     @Test
-    fun moveMiddleUp() {
-        val tasks = createTasks("A", "B", "C")
-        val result = createMoveTask(tasks).execute(tasks[1], 7, true)
-        assertEquals(MoveTask.Result.Success, result)
-        assertEquals(listOf("B", "A", "C"), names(tasks))
-        assertEquals(listOf(7 to 0), swaps)
-    }
-
-    @Test
-    fun moveFirstUpWrapsToEnd() {
+    fun moveSeveralStepsDown() {
         val tasks = createTasks("A", "B", "C", "D")
-        val result = createMoveTask(tasks).execute(tasks[0], 0, true)
+        val result = createMoveTask(tasks).moveTo(tasks[0], 3)
         assertEquals(MoveTask.Result.Success, result)
         assertEquals(listOf("B", "C", "D", "A"), names(tasks))
-        assertEquals(listOf(30 to 20, 30 to 10, 30 to 0), swaps)
+        // One swap per step, so expansion states move along with their tasks.
+        assertEquals(listOf(0 to 10, 10 to 20, 20 to 30), swaps)
     }
 
     @Test
-    fun moveLastDownWrapsToStart() {
+    fun moveSeveralStepsUp() {
         val tasks = createTasks("A", "B", "C", "D")
-        val result = createMoveTask(tasks).execute(tasks[3], 30, false)
+        val result = createMoveTask(tasks).moveTo(tasks[3], 0)
         assertEquals(MoveTask.Result.Success, result)
         assertEquals(listOf("D", "A", "B", "C"), names(tasks))
-        assertEquals(listOf(0 to 10, 0 to 20, 0 to 30), swaps)
+        assertEquals(listOf(30 to 20, 20 to 10, 10 to 0), swaps)
     }
 
     @Test
-    fun moveFirstOfTwoUpSwaps() {
-        val tasks = createTasks("A", "B")
-        val result = createMoveTask(tasks).execute(tasks[0], 0, true)
+    fun moveUpdatesSortOrder() {
+        // The view sorts by sort order, so it has to match the new order before it is saved.
+        val tasks = createTasks("A", "B", "C")
+        tasks.forEachIndexed { index, task -> task.setSortOrder(index) }
+        createMoveTask(tasks).moveTo(tasks[0], 2)
+        assertEquals(listOf("B", "C", "A"), names(tasks))
+        assertEquals(listOf(0, 1, 2), tasks.map { it.getSortOrder() })
+        assertEquals(listOf("B", "C", "A"), names(createTaskFilterSorter().filterAndSortTasks(tasks)))
+    }
+
+    @Test
+    fun moveToSamePositionIsNop() {
+        val tasks = createTasks("A", "B", "C")
+        val result = createMoveTask(tasks).moveTo(tasks[1], 1)
+        assertEquals(MoveTask.Result.Nop, result)
+        assertEquals(listOf("A", "B", "C"), names(tasks))
+        assertEquals(emptyList<Pair<Int, Int>>(), swaps)
+    }
+
+    @Test
+    fun moveFirstUpDoesNotWrap() {
+        val tasks = createTasks("A", "B", "C")
+        val result = createMoveTask(tasks).moveTo(tasks[0], -1)
+        assertEquals(MoveTask.Result.Nop, result)
+        assertEquals(listOf("A", "B", "C"), names(tasks))
+    }
+
+    @Test
+    fun moveLastDownDoesNotWrap() {
+        val tasks = createTasks("A", "B", "C")
+        val result = createMoveTask(tasks).moveTo(tasks[2], 3)
+        assertEquals(MoveTask.Result.Nop, result)
+        assertEquals(listOf("A", "B", "C"), names(tasks))
+    }
+
+    @Test
+    fun targetIndexIsClamped() {
+        val tasks = createTasks("A", "B", "C")
+        val result = createMoveTask(tasks).moveTo(tasks[0], 99)
         assertEquals(MoveTask.Result.Success, result)
-        assertEquals(listOf("B", "A"), names(tasks))
-        assertEquals(listOf(10 to 0), swaps)
+        assertEquals(listOf("B", "C", "A"), names(tasks))
     }
 
     @Test
     fun withoutListenerStillReorders() {
         val tasks = createTasks("A", "B", "C")
         val result = MoveTask(tasks, tasks, createTaskFilterSorter(), null, getPositionByTask)
-            .execute(tasks[0], 0, false)
+            .moveTo(tasks[0], 1)
         assertEquals(MoveTask.Result.Success, result)
         assertEquals(listOf("B", "A", "C"), names(tasks))
     }
@@ -328,7 +347,7 @@ class MoveTaskTests {
         val b = createTask("B", 1)
         val other = createTask("X", 2)
         val tasks = mutableListOf(a, b, other)
-        val result = createMoveTask(tasks, filteredTasks = listOf(a, b)).execute(a, 0, false)
+        val result = createMoveTask(tasks, filteredTasks = listOf(a, b)).moveTo(a, 1)
         assertEquals(MoveTask.Result.Success, result)
         assertEquals(listOf("B", "A", "X"), names(tasks))
     }

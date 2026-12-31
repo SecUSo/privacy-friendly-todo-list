@@ -26,12 +26,12 @@ import org.secuso.privacyfriendlytodolist.util.TaskFilterSorter
 import org.secuso.privacyfriendlytodolist.view.ExpandableTodoTaskAdapter.OnTasksSwappedListener
 
 /**
- * Moves a to-do task one position up or down within its list.
+ * Moves a to-do task to another position within its list. Used by the move mode of the task list.
  *
- * If filtering is active (query string or task filter), the task moves past the previous / next visible task
- * ([filteredTasks]) and is placed directly before / after it. Hidden tasks between them keep their
- * relative order. Example: "Apple Juice", "Apples", "Orange Juice" filtered by "Juice": moving
- * "Apple Juice" down gives "Apples", "Orange Juice", "Apple Juice".
+ * If filtering is active (query string or task filter), positions refer to the visible tasks
+ * ([filteredTasks]). The task is placed directly before / after the visible task at the target
+ * position. Hidden tasks keep their relative order. Example: "Apple Juice", "Apples", "Orange Juice"
+ * filtered by "Juice": moving "Apple Juice" to index 1 gives "Apples", "Orange Juice", "Apple Juice".
  *
  * @param todoTasks Data from database in original order. Gets reordered by this operation.
  * @param filteredTasks To-do tasks after filtering and sorting.
@@ -51,7 +51,12 @@ class MoveTask(private val todoTasks: MutableList<TodoTask>,
         data object Success : Result
     }
 
-    fun execute(todoTask: TodoTask, groupPosition: Int, moveUp: Boolean): Result {
+    /**
+     * Checks if tasks can be moved at all in the current view.
+     *
+     * @return [Result.Success] if tasks can be moved, otherwise [Result.Nop] or [Result.Error].
+     */
+    fun check(): Result {
         if (filteredTasks.size < 2) {
             return Result.Nop
         }
@@ -76,31 +81,40 @@ class MoveTask(private val todoTasks: MutableList<TodoTask>,
             || taskFilterSorter.isSortingByNameAsc) {
             return Result.Error(R.string.cant_move_task_if_group_sort)
         }
+        return Result.Success
+    }
+
+    /**
+     * Moves [todoTask] so that it ends up at [newIndex] within [filteredTasks].
+     * There is no wrap-around: [newIndex] gets clamped to the valid range.
+     */
+    fun moveTo(todoTask: TodoTask, newIndex: Int): Result {
+        val checkResult = check()
+        if (checkResult != Result.Success) {
+            return checkResult
+        }
 
         val oldIndex = filteredTasks.indexOf(todoTask)
         if (oldIndex < 0 || !todoTasks.contains(todoTask)) {
             Log.e(TAG, "Task $todoTask not found.")
             return Result.Nop
         }
-        val lastIndex = filteredTasks.size - 1
-        val newIndex = oldIndex + if (moveUp) -1 else 1
-        if (newIndex < 0) {
-            // Wrap around: Place the task after the last visible task.
-            moveNextTo(todoTask, filteredTasks[lastIndex], after = true)
-            // UI: Shift all one up.
-            for (index in lastIndex - 1 downTo 0) {
-                notifySwapped(getPositionByTask(lastIndex), getPositionByTask(index))
-            }
-        } else if (newIndex > lastIndex) {
-            // Wrap around: Place the task before the first visible task.
-            moveNextTo(todoTask, filteredTasks[0], after = false)
-            // UI: Shift all one down.
-            for (index in 1..lastIndex) {
-                notifySwapped(getPositionByTask(0), getPositionByTask(index))
+        val targetIndex = newIndex.coerceIn(0, filteredTasks.size - 1)
+        if (targetIndex == oldIndex) {
+            return Result.Nop
+        }
+        val moveDown = targetIndex > oldIndex
+        moveNextTo(todoTask, filteredTasks[targetIndex], after = moveDown)
+        // UI: Swap the moved task step by step with its neighbors so that the view state of each
+        // group (expanded / collapsed) moves along with its task.
+        if (moveDown) {
+            for (index in oldIndex until targetIndex) {
+                notifySwapped(getPositionByTask(index), getPositionByTask(index + 1))
             }
         } else {
-            moveNextTo(todoTask, filteredTasks[newIndex], after = !moveUp)
-            notifySwapped(groupPosition, getPositionByTask(newIndex))
+            for (index in oldIndex downTo targetIndex + 1) {
+                notifySwapped(getPositionByTask(index), getPositionByTask(index - 1))
+            }
         }
         return Result.Success
     }
@@ -108,11 +122,17 @@ class MoveTask(private val todoTasks: MutableList<TodoTask>,
     /**
      * Removes [todoTask] from [todoTasks] and inserts it directly before or [after] [anchor].
      * All other tasks keep their relative order.
+     *
+     * The sort order of all tasks gets updated in memory, because sorting the tasks for the view
+     * falls back to it. Saving the sort order in the DB is up to the caller.
      */
     private fun moveNextTo(todoTask: TodoTask, anchor: TodoTask, after: Boolean) {
         todoTasks.remove(todoTask)
         val anchorIndex = todoTasks.indexOf(anchor)
         todoTasks.add(if (after) anchorIndex + 1 else anchorIndex, todoTask)
+        for ((sortOrder, task) in todoTasks.withIndex()) {
+            task.setSortOrder(sortOrder)
+        }
     }
 
     private fun notifySwapped(positionA: Int, positionB: Int) {

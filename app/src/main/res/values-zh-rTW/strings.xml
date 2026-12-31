@@ -181,6 +181,8 @@
     <string name="notif_reminder_act_done">設為完成</string>
     <string name="slide5_text">您可以在設定中新增 PIN 保護。</string>
     <string name="move_down">下移</string>
+    <string name="move_task">移動任務</string>
+    <string name="move_mode_hint">捲動以移動任務。點一下 ↑/↓ 即可完成。</string>
     <string name="okay">確認</string>
     <string name="reminder_smaller_now">僅重複性事項可以使用以往的時間。</string>
     <string name="dialog_need_permission_exact_alarm_title">使用準確的提醒</string>

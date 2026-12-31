@@ -53,6 +53,17 @@
         android:groupIndicator="@null"
         android:paddingBottom="80dp" />
 
+    <!-- Replaces the task list in move mode. See TaskMoveMode. Invisible (not gone) so that its
+         size is known when move mode starts. -->
+    <org.secuso.privacyfriendlytodolist.view.TaskMoveView
+        android:id="@+id/task_move_view"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_alignParentTop="true"
+        android:layout_above="@id/fbl_list_quick_access"
+        android:background="?android:attr/colorBackground"
+        android:visibility="invisible" />
+
     <TextView
         android:id="@+id/tv_empty_view_no_tasks"
         android:layout_width="match_parent"

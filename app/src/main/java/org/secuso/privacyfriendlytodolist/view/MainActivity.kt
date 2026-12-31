@@ -120,6 +120,8 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
     // TodoTask administration
     private lateinit var model: ModelServices
     private lateinit var exLv: ExpandableListView
+    private lateinit var taskMoveView: TaskMoveView
+    private var taskMoveMode: TaskMoveMode? = null
     private lateinit var emptyView: TextView
     private lateinit var initialAlert: TextView
     private lateinit var secondAlert: TextView
@@ -177,6 +179,7 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         }
         setContentView(R.layout.activity_main)
         exLv = findViewById(R.id.exlv_tasks)
+        taskMoveView = findViewById(R.id.task_move_view)
         emptyView = findViewById(R.id.tv_empty_view_no_tasks)
         fabNewTodoTask = findViewById(R.id.fab_new_task)
         initialAlert = findViewById(R.id.initial_alert)
@@ -226,7 +229,11 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         }
 
         onBackPressedDispatcher.addCallback(this) {
-            if (drawer.isDrawerOpen(GravityCompat.START)) {
+            val moveMode = taskMoveMode
+            if (moveMode?.isActive == true) {
+                // Cancel: Leave the task where it was.
+                moveMode.stop(apply = false)
+            } else if (drawer.isDrawerOpen(GravityCompat.START)) {
                 drawer.closeDrawer(GravityCompat.START)
             } else if (null != activeListId) {
                 showAllTasks()
@@ -391,6 +398,7 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         } else {
             toolbar.setTitle(R.string.tasks)
         }
+        stopTaskMoveMode()
         exLv.setAdapter(ExpandableTodoTaskAdapter(
             this, model, ArrayList(0), false))
 
@@ -434,6 +442,7 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
     override fun onPause() {
         Log.d(TAG, "onPause()")
         super.onPause()
+        stopTaskMoveMode()
 
         if (PinUtil.hasPin(this)) {
             // Clear task list view so that tasks are not visible before the right pin was entered.
@@ -891,8 +900,19 @@ class MainActivity : AppCompatActivity(), NavigationView.OnNavigationItemSelecte
         }
     }
 
+    private fun stopTaskMoveMode() {
+        taskMoveMode?.stop(apply = false)
+        taskMoveMode = null
+    }
+
     private fun createExpandableTodoTaskAdapter(todoTasks: MutableList<TodoTask>, showListNames: Boolean) {
+        stopTaskMoveMode()
         val expTaskAdapter = ExpandableTodoTaskAdapter(this, model, todoTasks, showListNames)
+        val moveMode = TaskMoveMode(exLv, taskMoveView, expTaskAdapter)
+        taskMoveMode = moveMode
+        expTaskAdapter.setOnMoveTaskClickListener { todoTask: TodoTask, groupPosition: Int ->
+            moveMode.toggle(todoTask, groupPosition)
+        }
         if (mPref.getBoolean(PreferenceMgr.P_EXPAND_TASKS_WITH_SUBTASKS.name, false)) {
             expTaskAdapter.setOnDataInitiallyLoadedListener{ groupCount: Int ->
                 for (groupPos in 0 ..< groupCount) {
